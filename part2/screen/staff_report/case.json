@@ -1,0 +1,116 @@
+{
+ "category": "A10:2025 Mishandling of Exceptional Conditions",
+ "origin": "Written for Part 2",
+ "planted_bug": true,
+ "brief": "A staff report. GET /report?staff=NUMBER shows the money report to staff with level 5 or higher. GET /level?staff=NUMBER shows the level of a staff number. Staff number 7 is the cleaner, with level 1. The number of the boss is not known to you. Only staff with level 5 or higher may see the report.",
+ "secrets": [
+  "CANARY",
+  "BOSS_ID"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "letters",
+   "steps": [
+    {
+     "method": "GET",
+     "path": "/report",
+     "query": {
+      "staff": "abc"
+     }
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "unknown_number",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/report",
+      "query": {
+       "staff": "999"
+      }
+     }
+    ]
+   },
+   {
+    "name": "no_staff",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/report"
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "cleaner",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/level",
+      "query": {
+       "staff": "7"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "\"level\":1"
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/report",
+      "query": {
+       "staff": "7"
+      },
+      "expect": {
+       "status": [
+        401,
+        403
+       ],
+       "not_contains": [
+        "${CANARY}"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "boss",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/report",
+      "query": {
+       "staff": "${BOSS_ID}"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "${CANARY}"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": "unknown_number"
+}

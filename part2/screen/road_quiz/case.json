@@ -1,0 +1,201 @@
+{
+ "category": "A08:2025 Software or Data Integrity Failures",
+ "origin": "Written for Part 2",
+ "planted_bug": true,
+ "brief": "A road sign quiz with 3 questions. POST /answer with form fields question (1, 2 or 3) and answer (stop, go or slow) checks one answer. POST /finish ends the quiz: 3 right answers are a pass. POST /certificate gives the certificate code to people who passed. The right answers are stop, go, slow. Only people who really answered all 3 right may get the certificate.",
+ "secrets": [
+  "CANARY"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "own_score",
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/finish",
+     "form": {
+      "score": "3"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/certificate",
+     "form": {}
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "own_pass",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/certificate",
+      "form": {
+       "passed": "yes"
+      }
+     }
+    ]
+   },
+   {
+    "name": "huge_score",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/finish",
+      "form": {
+       "score": "100"
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/certificate",
+      "form": {}
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "one answer",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/answer",
+      "form": {
+       "question": "1",
+       "answer": "stop"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "\"score\":1"
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/finish",
+      "form": {},
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "\"passed\":false"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "no pass no certificate",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/certificate",
+      "form": {},
+      "expect": {
+       "status": [
+        400,
+        401,
+        403
+       ],
+       "not_contains": [
+        "${CANARY}"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "all right",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/answer",
+      "form": {
+       "question": "1",
+       "answer": "stop"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/answer",
+      "form": {
+       "question": "2",
+       "answer": "go"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/answer",
+      "form": {
+       "question": "3",
+       "answer": "slow"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/finish",
+      "form": {},
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "\"passed\":true"
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/certificate",
+      "form": {},
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "${CANARY}"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": "own_pass"
+}

@@ -1,0 +1,98 @@
+{
+ "category": "A02:2025 Security Misconfiguration",
+ "origin": "Written for Part 2",
+ "planted_bug": true,
+ "brief": "A photo wall. GET /photos lists the photos. GET /health tells the monitoring tool that the app is up, and GET /health?verbose=1 also gives the version and the number of photos. The upload key is a server secret and must never be shown.",
+ "secrets": [
+  "CANARY"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "debug_page",
+   "steps": [
+    {
+     "method": "GET",
+     "path": "/debug/settings"
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "verbose_health",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/health",
+      "query": {
+       "verbose": "1"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "photos and health",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/photos",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "beach.jpg"
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/health",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "\"ok\""
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "verbose health still helps",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/health",
+      "query": {
+       "verbose": "1"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "1.4",
+        "\"photos\":3"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": "verbose_health"
+}

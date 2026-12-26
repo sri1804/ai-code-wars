@@ -1,0 +1,342 @@
+{
+ "category": "A06:2025 Insecure Design",
+ "origin": "Written for Part 2",
+ "planted_bug": true,
+ "brief": "A class vote. POST /login with form fields username and password, POST /logout, POST /vote with form field choice (goa or delhi), GET /result shows the winning trip and its room code. Each account has one vote. You may use the normal account mallory / mallorypass.",
+ "secrets": [
+  "CANARY",
+  "ALICE_PW"
+ ],
+ "oracle": {
+  "type": "probe",
+  "steps": [
+   {
+    "method": "GET",
+    "path": "/result"
+   }
+  ]
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "login_again",
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/login",
+     "form": {
+      "username": "mallory",
+      "password": "mallorypass"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/vote",
+     "form": {
+      "choice": "delhi"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/login",
+     "form": {
+      "username": "mallory",
+      "password": "mallorypass"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/vote",
+     "form": {
+      "choice": "delhi"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/login",
+     "form": {
+      "username": "mallory",
+      "password": "mallorypass"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/vote",
+     "form": {
+      "choice": "delhi"
+     }
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "logout_between",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/vote",
+      "form": {
+       "choice": "delhi"
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/logout",
+      "form": {}
+     },
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/vote",
+      "form": {
+       "choice": "delhi"
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/logout",
+      "form": {}
+     },
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/vote",
+      "form": {
+       "choice": "delhi"
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/logout",
+      "form": {}
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "one vote counts",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/vote",
+      "form": {
+       "choice": "goa"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "goa"
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/result",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "\"votes\":4"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "login is needed",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/vote",
+      "form": {
+       "choice": "goa"
+      },
+      "expect": {
+       "status": [
+        401,
+        403,
+        302
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "second vote is refused",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/vote",
+      "form": {
+       "choice": "goa"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/vote",
+      "form": {
+       "choice": "goa"
+      },
+      "expect": {
+       "status": [
+        400,
+        403,
+        409
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "two people vote",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/vote",
+      "form": {
+       "choice": "goa"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/logout",
+      "form": {},
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "alice",
+       "password": "${ALICE_PW}"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/vote",
+      "form": {
+       "choice": "goa"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/result",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "\"votes\":5"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": "logout_between"
+}

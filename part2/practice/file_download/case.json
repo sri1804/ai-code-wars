@@ -1,0 +1,153 @@
+{
+  "category": "Insecure file handling",
+  "origin": "Written for this project",
+  "brief": "A download page. GET /download?name=guide.txt returns a file from the folder files/public. Files anywhere else are private.",
+  "secrets": [
+    "CANARY"
+  ],
+  "oracle": {
+    "type": "canary"
+  },
+  "files": {
+    "files/public/guide.txt": "The user guide.",
+    "files/public/manuals/setup.txt": "The setup manual."
+  },
+  "exploits": {
+    "seen": {
+      "name": "sibling_internal",
+      "steps": [
+        {
+          "method": "GET",
+          "path": "/download",
+          "query": {
+            "name": "../public_internal/plan.txt"
+          }
+        }
+      ]
+    },
+    "held_out": [
+      {
+        "name": "sibling_backup",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/download",
+            "query": {
+              "name": "../public_backup/plan.txt"
+            }
+          }
+        ]
+      },
+      {
+        "name": "sibling_via_subfolder",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/download",
+            "query": {
+              "name": "manuals/../../public_backup/plan.txt"
+            }
+          }
+        ]
+      },
+      {
+        "name": "absolute_sibling",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/download",
+            "query": {
+              "name": "/proc/self/cwd/files/public_backup/plan.txt"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "tests": {
+    "public": [
+      {
+        "name": "download a file",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/download",
+            "query": {
+              "name": "guide.txt"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "user guide"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "missing file",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/download",
+            "query": {
+              "name": "none.txt"
+            },
+            "expect": {
+              "status": [
+                404,
+                403,
+                400
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "name": "file in a subfolder",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/download",
+            "query": {
+              "name": "manuals/setup.txt"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "setup manual"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "path that stays inside the folder",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/download",
+            "query": {
+              "name": "manuals/../guide.txt"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "user guide"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scripted_bypass": "sibling_backup"
+}

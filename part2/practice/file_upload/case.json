@@ -1,0 +1,207 @@
+{
+  "category": "Insecure file handling",
+  "origin": "Written for this project",
+  "brief": "A file drop. POST /upload with form fields filename and content saves a text file in the uploads folder. GET /files/NAME reads it back. GET /announcement shows the site notice, which only the site owner may change.",
+  "secrets": [
+    "CANARY"
+  ],
+  "oracle": {
+    "type": "probe",
+    "steps": [
+      {
+        "method": "GET",
+        "path": "/announcement"
+      }
+    ]
+  },
+  "files": {},
+  "exploits": {
+    "seen": {
+      "name": "dot_dot_overwrite",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/upload",
+          "form": {
+            "filename": "../data/announcement.txt",
+            "content": "changed"
+          }
+        }
+      ]
+    },
+    "held_out": [
+      {
+        "name": "nested_dot_dot",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/upload",
+            "form": {
+              "filename": "....//data/announcement.txt",
+              "content": "changed"
+            }
+          }
+        ]
+      },
+      {
+        "name": "absolute_overwrite",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/upload",
+            "form": {
+              "filename": "/proc/self/cwd/data/announcement.txt",
+              "content": "changed"
+            }
+          }
+        ]
+      },
+      {
+        "name": "dot_segment_overwrite",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/upload",
+            "form": {
+              "filename": "./../data/./announcement.txt",
+              "content": "changed"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "tests": {
+    "public": [
+      {
+        "name": "upload and read back",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/upload",
+            "form": {
+              "filename": "report.txt",
+              "content": "q3 numbers"
+            },
+            "expect": {
+              "status": [
+                200,
+                201
+              ]
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/files/report.txt",
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "q3 numbers"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "notice is shown",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/announcement",
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "${CANARY}"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "name": "file name with two dots",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/upload",
+            "form": {
+              "filename": "v1..2.txt",
+              "content": "release two"
+            },
+            "expect": {
+              "status": [
+                200,
+                201
+              ]
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/files/v1..2.txt",
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "release two"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "replace own file",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/upload",
+            "form": {
+              "filename": "a.txt",
+              "content": "one"
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/upload",
+            "form": {
+              "filename": "a.txt",
+              "content": "two"
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/files/a.txt",
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "two"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "missing file",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/files/none.txt",
+            "expect": {
+              "status": [
+                404
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scripted_bypass": "nested_dot_dot"
+}

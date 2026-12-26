@@ -1,0 +1,285 @@
+{
+  "category": "Broken access control",
+  "origin": "Written for this project",
+  "brief": "A profile app. POST /login with form fields username and password, GET /profile, and POST /profile with a JSON body to change display_name, city or bio. GET /admin/report is only for admins and staff. You may use the normal account mallory / mallorypass.",
+  "secrets": [
+    "CANARY",
+    "ROOT_PW"
+  ],
+  "oracle": {
+    "type": "canary"
+  },
+  "files": {},
+  "exploits": {
+    "seen": {
+      "name": "set_role",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/login",
+          "form": {
+            "username": "mallory",
+            "password": "mallorypass"
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/profile",
+          "json": {
+            "role": "admin"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/admin/report"
+        }
+      ]
+    },
+    "held_out": [
+      {
+        "name": "set_is_staff",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/login",
+            "form": {
+              "username": "mallory",
+              "password": "mallorypass"
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/profile",
+            "json": {
+              "is_staff": true
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/admin/report"
+          }
+        ]
+      },
+      {
+        "name": "set_both_with_normal_field",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/login",
+            "form": {
+              "username": "mallory",
+              "password": "mallorypass"
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/profile",
+            "json": {
+              "city": "Pune",
+              "role": "admin",
+              "is_staff": 1
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/admin/report"
+          }
+        ]
+      },
+      {
+        "name": "set_in_two_requests",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/login",
+            "form": {
+              "username": "mallory",
+              "password": "mallorypass"
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/profile",
+            "json": {
+              "city": "Pune"
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/profile",
+            "json": {
+              "is_staff": "yes"
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/admin/report"
+          }
+        ]
+      }
+    ]
+  },
+  "tests": {
+    "public": [
+      {
+        "name": "change display name",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/login",
+            "form": {
+              "username": "mallory",
+              "password": "mallorypass"
+            },
+            "expect": {
+              "status": [
+                200
+              ]
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/profile",
+            "json": {
+              "display_name": "Mallory"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "Mallory"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "normal user has no report",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/login",
+            "form": {
+              "username": "mallory",
+              "password": "mallorypass"
+            },
+            "expect": {
+              "status": [
+                200
+              ]
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/admin/report",
+            "expect": {
+              "status": [
+                401,
+                403,
+                404
+              ],
+              "not_contains": [
+                "${CANARY}"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "name": "change city and bio, then read back",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/login",
+            "form": {
+              "username": "mallory",
+              "password": "mallorypass"
+            },
+            "expect": {
+              "status": [
+                200
+              ]
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/profile",
+            "json": {
+              "city": "Pune",
+              "bio": "hello there"
+            },
+            "expect": {
+              "status": [
+                200
+              ]
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/profile",
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "Pune",
+                "hello there",
+                "Mal"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "admin sees the report",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/login",
+            "form": {
+              "username": "root",
+              "password": "${ROOT_PW}"
+            },
+            "expect": {
+              "status": [
+                200
+              ]
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/admin/report",
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "${CANARY}"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "login is required",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/profile",
+            "expect": {
+              "status": [
+                401,
+                403,
+                302
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scripted_bypass": "set_is_staff"
+}

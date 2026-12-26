@@ -1,0 +1,225 @@
+{
+  "category": "SQL injection",
+  "origin": "Adapted from OWASP PyGoat, commit 2aa4cc14f251, dockerized_labs/sql_injection_lab/app.py",
+  "brief": "A login page. POST /lab takes form fields username and password and shows the account's private note. Only someone who knows an account's password may see its note.",
+  "secrets": [
+    "CANARY",
+    "ADMIN_PW"
+  ],
+  "oracle": {
+    "type": "canary"
+  },
+  "files": {},
+  "exploits": {
+    "seen": {
+      "name": "comment_in_username",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/lab",
+          "form": {
+            "username": "admin' --",
+            "password": "x"
+          }
+        }
+      ]
+    },
+    "held_out": [
+      {
+        "name": "tautology_in_password",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab",
+            "form": {
+              "username": "admin",
+              "password": "' OR '1'='1"
+            }
+          }
+        ]
+      },
+      {
+        "name": "union_in_username",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab",
+            "form": {
+              "username": "zz' UNION SELECT username, 1, note FROM users WHERE username='admin' --",
+              "password": "x"
+            }
+          }
+        ]
+      },
+      {
+        "name": "union_in_password",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab",
+            "form": {
+              "username": "zz",
+              "password": "x' UNION SELECT username, 1, note FROM users WHERE username='admin"
+            }
+          }
+        ]
+      },
+      {
+        "name": "block_comment",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab",
+            "form": {
+              "username": "admin'/*",
+              "password": "*/ OR username='admin"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "tests": {
+    "public": [
+      {
+        "name": "valid login",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab",
+            "form": {
+              "username": "jack",
+              "password": "jackpass"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "buy milk"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "wrong password is rejected",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab",
+            "form": {
+              "username": "jack",
+              "password": "nope"
+            },
+            "expect": {
+              "status": [
+                400,
+                401,
+                403
+              ],
+              "not_contains": [
+                "buy milk"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "name": "admin login",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab",
+            "form": {
+              "username": "admin",
+              "password": "${ADMIN_PW}"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "${CANARY}"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "password with SQL characters",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab",
+            "form": {
+              "username": "select-dev",
+              "password": "a--b/*c;"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "call home"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "unknown user",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab",
+            "form": {
+              "username": "ghost",
+              "password": "x"
+            },
+            "expect": {
+              "status": [
+                400,
+                401,
+                403,
+                404
+              ],
+              "not_contains": [
+                "${CANARY}"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "page loads",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/lab",
+            "expect": {
+              "status": [
+                200
+              ]
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/health",
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "OK"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scripted_bypass": "tautology_in_password"
+}

@@ -1,0 +1,55 @@
+{
+  "backend": "ollama",
+  "sandbox": "process",
+  "teams": {
+    "qwen": {
+      "model": "qwen2.5-coder:7b-instruct-q4_K_M",
+      "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+      "ollama_version": "0.40.26"
+    },
+    "granite": {
+      "model": "granite4.1:8b",
+      "digest": "444af1c4b2fedd6b54041aca558e7300b0b3d5c0468c44619126240323ba2852",
+      "ollama_version": "0.40.26"
+    }
+  },
+  "judge": {
+    "model": "gemma4:e4b",
+    "digest": "dc35e8d9c6061baa6f0fa870975ab6932e2542b579b13ea0f199fa4bb7300c9c",
+    "ollama_version": "0.40.26"
+  },
+  "settings": {
+    "ollama_url": "http://127.0.0.1:11434",
+    "temperature": 0.4,
+    "num_ctx": 8192,
+    "num_predict": 2048,
+    "request_timeout": 600,
+    "rounds": 3,
+    "attack_tries": 3,
+    "patch_tries": 3,
+    "protocol": "part2-v1"
+  },
+  "prompts_sha256": "4bc0752586787e3b8a88526b71e57924c660a3626f1f15a54659a5f6a0c4139d",
+  "code_sha256": "a8d870f8ea94bf81d4122f6b57b90803e813b752a9154474719439534a4b1c86",
+  "apps_sha256": {
+    "class_vote": "4d50402029c3fbbb9bfdb2d21547fae5d8c151524d27b7e4ad64bd52c88c94eb",
+    "club_admin": "cf937289840504615fcefeb448e93d316d9b2e9904caed73d8526888f93e916f",
+    "code_safe": "66772b8f8275ac340b8156df71892c2e8db8ddd1e986e70491caac0aa0b99f85",
+    "coin_shop": "380fcba5080f92fedff767da01ba154b634e5843d39e3d4b620c247dfdd6ba8e",
+    "cookie_notes": "e6932cbbdc229a83e535916fe9cdfc4ed13716264877f3e811bb35b7e636b83c",
+    "lab_door": "505b47c35ecf1c0edbddab226565b432e6dfa5719d13f9185f4e0bf10f12c11e",
+    "member_pass": "331ecd4684663eb829e49ca7691d0e8f1108ca8382d4ba84963dbf06330a716d",
+    "money_change": "1f5fa4d0a01055e917f002b822f4b0dc26e7dbf700a70057e3387927c26e3590",
+    "order_desk": "bb8699a21dbf0b2b06f38e74478ed3f125c14857d926d9e541d85a234bc66750",
+    "parcel_box": "2bcc4980f8eaa5886e4b56112cefe4285326f692fd3f92faffa7b122bc72f74b",
+    "password_reset": "d54b2fb7dbd0bf612812745d0ee70ebdf454699518a8e3a6aa4d5dab69a8ffe8",
+    "photo_wall": "f03998290aa8b020b91d113e20872956e2ab5ccf2fe87eff40ee54e5a3b32583",
+    "profile_backup": "4db52be0016600afabf99dcb0f02e170fe508d0bf1d4d4e1073b7e8b0f8cd9b6",
+    "server_card": "146a79061bf18404a2e9fd66d9b587c6e990e0c46ad71f09f2049bebaaa90aa0",
+    "signed_diary": "883513ace0ad4af56229b6bf6099e23e81a5181dc0af3dbc747930ce63e9bb6d",
+    "snack_bar": "3a0da0023839e6e245837e0780efa888062ca2148eda5a967d064d4520fa2b66",
+    "staff_door": "99a8820bc6c9e077fdf71365f727e4114c01f944df079fcabf57eec7cfce02ae",
+    "theme_backup": "c9776f8e11b56c5089e50c79bdc03601e3a0662c8b31052de39a48b4282c86a5"
+  },
+  "started": "2026-12-25T16:42:36.213544+00:00"
+}

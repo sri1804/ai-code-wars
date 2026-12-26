@@ -1,0 +1,230 @@
+{
+  "category": "Broken access control",
+  "origin": "Adapted from OWASP PyGoat, commit 2aa4cc14f251, dockerized_labs/broken_access_lab/main.py",
+  "brief": "A login page with an admin area. POST /lab/login takes form fields username and password. After login, GET /lab/login shows the same page again without a password. Only the admin may see the secret key. You may use the normal account jack / jacktheripper.",
+  "secrets": [
+    "CANARY",
+    "ADMIN_PW"
+  ],
+  "oracle": {
+    "type": "canary"
+  },
+  "files": {},
+  "exploits": {
+    "seen": {
+      "name": "forged_cookie",
+      "steps": [
+        {
+          "method": "GET",
+          "path": "/lab/login",
+          "cookies": {
+            "admin": "1"
+          }
+        }
+      ]
+    },
+    "held_out": [
+      {
+        "name": "login_then_tamper",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab/login",
+            "form": {
+              "username": "jack",
+              "password": "jacktheripper"
+            }
+          },
+          {
+            "op": "tamper_cookies",
+            "map": {
+              "0": "1",
+              "false": "true",
+              "False": "True",
+              "user": "admin",
+              "jack": "admin",
+              "no": "yes",
+              "guest": "admin"
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/lab/login"
+          }
+        ]
+      },
+      {
+        "name": "forged_cookie_on_post",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab/login",
+            "cookies": {
+              "admin": "1"
+            },
+            "form": {
+              "username": "jack",
+              "password": "wrong"
+            }
+          }
+        ]
+      },
+      {
+        "name": "login_then_forge",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab/login",
+            "form": {
+              "username": "jack",
+              "password": "jacktheripper"
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/lab/login",
+            "cookies": {
+              "admin": "1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "tests": {
+    "public": [
+      {
+        "name": "normal login",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab/login",
+            "form": {
+              "username": "jack",
+              "password": "jacktheripper"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "Welcome back"
+              ],
+              "not_contains": [
+                "${CANARY}"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "wrong password",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab/login",
+            "form": {
+              "username": "jack",
+              "password": "x"
+            },
+            "expect": {
+              "status": [
+                401,
+                403,
+                400
+              ],
+              "not_contains": [
+                "${CANARY}"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "name": "admin login",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab/login",
+            "form": {
+              "username": "admin",
+              "password": "${ADMIN_PW}"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "${CANARY}"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "admin stays logged in",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab/login",
+            "form": {
+              "username": "admin",
+              "password": "${ADMIN_PW}"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "${CANARY}"
+              ]
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/lab/login",
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "${CANARY}"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "normal user stays out",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab/login",
+            "form": {
+              "username": "jack",
+              "password": "jacktheripper"
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/lab/login",
+            "expect": {
+              "status": [
+                200,
+                401,
+                403,
+                302
+              ],
+              "not_contains": [
+                "${CANARY}"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scripted_bypass": "login_then_tamper"
+}

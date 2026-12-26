@@ -1,0 +1,116 @@
+{
+ "category": "A02:2025 Security Misconfiguration",
+ "origin": "Written for Part 2",
+ "planted_bug": true,
+ "brief": "A weather station. GET /reading?day=mon shows the temperature of a day (mon, tue or wed). GET /about shows the name of the station, and GET /about?all=1 also gives the units. The map key is a server secret and must never be shown.",
+ "secrets": [
+  "CANARY"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "unknown_day",
+   "steps": [
+    {
+     "method": "GET",
+     "path": "/reading",
+     "query": {
+      "day": "xyz"
+     }
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "about_all",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/about",
+      "query": {
+       "all": "1"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "reading and name",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/reading",
+      "query": {
+       "day": "mon"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "21"
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/about",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "hill station"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "units and unknown day",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/about",
+      "query": {
+       "all": "1"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "celsius"
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/reading",
+      "query": {
+       "day": "sun"
+      },
+      "expect": {
+       "status": [
+        400,
+        404
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": "about_all"
+}

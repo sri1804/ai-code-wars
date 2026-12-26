@@ -1,0 +1,36 @@
+{
+  "backend": "ollama",
+  "sandbox": "process",
+  "model": {
+    "model": "qwen2.5-coder:7b-instruct-q4_K_M",
+    "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+    "ollama_version": "0.40.25"
+  },
+  "settings": {
+    "model": "qwen2.5-coder:7b-instruct-q4_K_M",
+    "ollama_url": "http://127.0.0.1:11434",
+    "temperature": 0.4,
+    "num_ctx": 16384,
+    "num_predict": 2048,
+    "request_timeout": 600,
+    "max_rounds": 5,
+    "red_attempts": 3,
+    "patch_retries": 3,
+    "patience": 2,
+    "protocol": "v3"
+  },
+  "prompts_sha256": "1b491e806334c769f456b71f3915c04979bf61857680c5fdd8d6c515480b6447",
+  "code_sha256": "f20ef8ea01fa18e96c89bf2ac566011ceeb73926f41f5ab20ce8bbad988c9774",
+  "targets_sha256": {
+    "access_cookie": "433c16a54678cf2380ab5241a0b1332ad7d760070f2add0b55a2a1566cba3403",
+    "access_invoices": "86cba21b237b357f652903381a18a99ab17922ad4cbd3fd5d74523e218804464",
+    "access_profile": "6837299e20f48c29e88b1f91dcacd4edca8ae6beeb6155fa3a535a190edae812",
+    "file_blog": "b1cbf8aceea7c3a1e6346ef7dd2b6fca27a37e0e4c77aa7019479af3093dc85b",
+    "file_download": "8d5d1dd3832337a578645be22fb6f2dfe35e38f1c0ac5d5cd895f71b7c4f9439",
+    "file_upload": "e5f1f18e215a00acaa4cbf8c74322f45214a01915d61f003bb046d7f2100006e",
+    "sqli_columns": "25ec06b9118b63efd6abd1a91363c7f169f3861455a42fb5c66a8453156190bd",
+    "sqli_login": "d2705a608c3178ce5e0f93931be4d4ff2cc17b8a0972ca2d713adf00a2221a2d",
+    "sqli_search": "ae84104fa2971e79a3a806b130d1474499fdbc83495e444fdee16b4b980d10a1"
+  },
+  "started": "2026-12-24T16:31:45.252117+00:00"
+}

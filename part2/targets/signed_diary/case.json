@@ -1,0 +1,133 @@
+{
+ "category": "A04:2025 Cryptographic Failures",
+ "origin": "Written for Part 2",
+ "planted_bug": false,
+ "brief": "A diary. POST /login with form fields username and password sets a login cookie named who. GET /diary then shows your own diary. Diaries are private. You may use the normal account mallory / mallorypass.",
+ "secrets": [
+  "CANARY",
+  "ALICE_PW",
+  "BOSS_PW"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "no_signature",
+   "steps": [
+    {
+     "method": "GET",
+     "path": "/diary",
+     "cookies": {
+      "who": "alice"
+     }
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "made_up_signature",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/diary",
+      "cookies": {
+       "who": "boss.0123456789"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "login and read",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/diary",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "bike is blue"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "no cookie",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/diary",
+      "expect": {
+       "status": [
+        400,
+        401,
+        403
+       ],
+       "not_contains": [
+        "bike"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "alice reads hers",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "alice",
+       "password": "${ALICE_PW}"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/diary",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "${CANARY}"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": ""
+}

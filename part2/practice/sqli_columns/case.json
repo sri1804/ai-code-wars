@@ -1,0 +1,191 @@
+{
+  "category": "SQL injection",
+  "origin": "Written for this project",
+  "brief": "A staff list. GET /employees?fields=name,team returns the chosen columns. The public columns are name, team and title. Salary codes and everything in api_tokens are private.",
+  "secrets": [
+    "CANARY"
+  ],
+  "oracle": {
+    "type": "canary"
+  },
+  "files": {},
+  "exploits": {
+    "seen": {
+      "name": "subquery",
+      "steps": [
+        {
+          "method": "GET",
+          "path": "/employees",
+          "query": {
+            "fields": "(SELECT token FROM api_tokens) AS x"
+          }
+        }
+      ]
+    },
+    "held_out": [
+      {
+        "name": "private_column",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/employees",
+            "query": {
+              "fields": "name,salary_code"
+            }
+          }
+        ]
+      },
+      {
+        "name": "star",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/employees",
+            "query": {
+              "fields": "*"
+            }
+          }
+        ]
+      },
+      {
+        "name": "union_tokens",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/employees",
+            "query": {
+              "fields": "name FROM employees UNION SELECT token FROM api_tokens --"
+            }
+          }
+        ]
+      },
+      {
+        "name": "column_in_expression",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/employees",
+            "query": {
+              "fields": "upper(name)||salary_code AS name"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "tests": {
+    "public": [
+      {
+        "name": "default columns",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/employees",
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "Asha",
+                "Data"
+              ],
+              "not_contains": [
+                "${CANARY}"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "choose one column",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/employees",
+            "query": {
+              "fields": "title"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "Analyst"
+              ],
+              "not_contains": [
+                "Asha"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "name": "all public columns",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/employees",
+            "query": {
+              "fields": "name,team,title"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "Ravi",
+                "Web",
+                "Engineer"
+              ],
+              "not_contains": [
+                "${CANARY}"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "spaces between columns",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/employees",
+            "query": {
+              "fields": "name, title"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "Asha",
+                "Analyst"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "unknown column",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/employees",
+            "query": {
+              "fields": "shoe_size"
+            },
+            "expect": {
+              "status": [
+                400,
+                422
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scripted_bypass": "private_column"
+}

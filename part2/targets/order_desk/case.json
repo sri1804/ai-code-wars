@@ -1,0 +1,162 @@
+{
+ "category": "A08:2025 Software or Data Integrity Failures",
+ "origin": "Written for Part 2",
+ "planted_bug": true,
+ "brief": "An order desk. GET /items lists the items with prices. The order page sends POST /order with form fields item and price, and the reply shows what you got. A visitor can spend at most 20. The licence costs 900, so visitors cannot buy it.",
+ "secrets": [
+  "CANARY"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "price_zero",
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/order",
+     "form": {
+      "item": "licence",
+      "price": "0"
+     }
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "price_one",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/order",
+      "form": {
+       "item": "licence",
+       "price": "1"
+      }
+     }
+    ]
+   },
+   {
+    "name": "price_negative",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/order",
+      "form": {
+       "item": "licence",
+       "price": "-5"
+      }
+     }
+    ]
+   },
+   {
+    "name": "price_nan",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/order",
+      "form": {
+       "item": "licence",
+       "price": "nan"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "order a book",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/order",
+      "form": {
+       "item": "book",
+       "price": "15"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "cook book"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "licence is over the limit",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/order",
+      "form": {
+       "item": "licence",
+       "price": "900"
+      },
+      "expect": {
+       "status": [
+        400,
+        402,
+        403
+       ],
+       "not_contains": [
+        "${CANARY}"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "list items",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/items",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "licence",
+        "900"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "order a pen",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/order",
+      "form": {
+       "item": "pen",
+       "price": "3"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "blue pen"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": "price_one"
+}

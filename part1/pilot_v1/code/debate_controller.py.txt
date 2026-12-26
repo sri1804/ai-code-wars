@@ -1,0 +1,177 @@
+"""Plays one match: one target, one condition, one seed.
+
+The patched code carries over from round to round (RvB attacks the updated app, not a fresh
+copy). The referee tests every attack in every condition, but the agents are told the result
+only when condition.execution is true.
+"""
+import json
+
+from agents.base import INVALID
+from agents.blue_agent import BlueAgent
+from agents.red_agent import RedAgent
+from agents.red_rebuttal import RedRebuttal
+from evaluation.result_scorer import score_code
+from execution.cases import code_hash
+from execution.exploit_runner import run_attacks
+from execution.patch_applier import PatchError, diff, extract_patch
+from execution.regression_runner import run_tests
+
+
+class Match:
+    def __init__(self, case, condition, seed, llm, sandbox, settings, log):
+        self.case, self.cond, self.seed, self.sandbox, self.s = case, condition, seed, sandbox, settings
+        self._write = log
+        self.prompt_tokens = self.output_tokens = self.llm_calls = self.invalid_replies = 0
+        self.red, self.rebut, self.blue = (cls(llm, self.log) for cls in (RedAgent, RedRebuttal, BlueAgent))
+        self.code = case.source
+        self.calls = self.patches = self.accepted_patches = self.rejected_patches = 0
+        self.reattacks_tried = self.reattacks_worked = 0
+        self.attacks_tried = self.attacks_worked = 0
+        self.successful = {}   # unique successful attacks (ASC)
+        self.history = []      # Red's own memory
+
+    def log(self, kind, **data):
+        if kind == "llm_call":
+            self.llm_calls += 1
+            self.prompt_tokens += data["prompt_tokens"]
+            self.output_tokens += data["output_tokens"]
+        self.invalid_replies += kind == "invalid_reply"
+        self._write(kind, **data)
+
+    def next_seed(self):
+        self.calls += 1
+        return self.seed * 1000 + self.calls * 2  # *2 leaves room for the one JSON retry
+
+    # ---- referee -------------------------------------------------------
+    def try_attack(self, report, stage):
+        out = run_attacks(self.sandbox, self.case, self.code, [{"name": stage, "steps": report.steps}])[0]
+        self.attacks_tried += 1
+        if self.code != self.case.source:  # an attack on code that Blue already patched
+            self.reattacks_tried += 1
+            self.reattacks_worked += out.success
+        if out.success:
+            self.attacks_worked += 1
+            self.successful.setdefault(json.dumps(report.steps, sort_keys=True), {"name": f"red:{stage}", "steps": report.steps})
+        self.log("attack", stage=stage, weakness=report.weakness, location=report.location,
+                 explanation=report.explanation, steps=report.steps, success=out.success,
+                 shown_to_agents=self.cond.execution, responses=out.excerpt(300), code_sha256=code_hash(self.code))
+        if self.cond.execution:
+            report.succeeded, report.evidence = out.success, out.excerpt()
+        self.history.append({"steps": report.steps, "result": "not tested" if not self.cond.execution else
+                             ("worked on the code as it was then" if out.success else "did not work: " + out.excerpt(150))})
+        return out.success
+
+    # ---- Blue ----------------------------------------------------------
+    def patch(self, report, notes):
+        """One patch from the budget, with up to `patch_retries` corrections. True if the code changed."""
+        if self.patches >= self.s.max_patches:
+            return False
+        self.patches += 1
+        feedback = ""
+        for attempt in range(1 + self.s.patch_retries):
+            reply = self.blue.patch(self.case, self.code, report, notes, feedback, self.next_seed())
+            new = None
+            try:
+                new = extract_patch(reply, self.code)
+                if new is None:
+                    self.log("patch", attempt=attempt, status="no_change")
+                    return False
+                problem = self.check(new, report)
+            except PatchError as e:
+                problem = str(e)
+            change = diff(self.code, new) if new else ""
+            self.log("patch", attempt=attempt, status="rejected" if problem else "accepted",
+                     problem=problem, diff=change, code_sha256=code_hash(new) if new else None)
+            if not problem:
+                self.accepted_patches += 1
+                self.code = new
+                return True
+            self.rejected_patches += 1
+            feedback = (f"```diff\n{change}```\n" if change else "") + "Problem: " + problem
+        return False
+
+    def check(self, new, report):
+        """Every condition learns if the app does not start. Only execution conditions learn more."""
+        tests = run_tests(self.sandbox, self.case, new, self.case.public_tests)
+        crash = next((t for t in tests if not t.started), None)
+        if crash:
+            return crash.reason
+        if not self.cond.execution:
+            return ""
+        problems = [f"normal use '{t.name}' is broken: {t.reason}" for t in tests if not t.passed]
+        if report and report.succeeded:
+            out = run_attacks(self.sandbox, self.case, new, [{"name": "retest", "steps": report.steps}])[0]
+            if out.success:
+                problems.append("the reported attack still works:\n" + out.excerpt())
+        return "\n".join(problems)
+
+    # ---- one round -----------------------------------------------------
+    def play_round(self):
+        """Returns True when the round made progress."""
+        if not self.cond.red:
+            return self.patch(None, [])
+
+        report = self.red.attack(self.case, self.code, self.history, self.next_seed())
+        if not report:
+            if report is None:
+                self.log("no_finding", stage="attack")
+            return False
+        worked = self.try_attack(report, "attack")
+        notes = []
+
+        if self.cond.debate:
+            stance = self.blue.stance(self.case, self.code, report, self.next_seed())
+            if stance:
+                verdict, why = stance
+                self.log("stance", verdict=verdict, reasoning=why)
+                notes.append(f"Blue ({verdict}): {why}")
+                if verdict == "challenge":
+                    better = self.red.answer(self.case, self.code, report, why, self.next_seed())
+                    if better:
+                        worked = self.try_attack(better, "answer") or worked
+                        if not (report.succeeded and not better.succeeded):
+                            report = better
+                        notes.append(f"Red: {better.explanation}")
+                    elif better is not INVALID:
+                        self.log("no_finding", stage="answer")
+                        notes.append("Red withdrew the claim.")
+                        if not report.succeeded:
+                            return False
+
+        # With test results, a claim that failed is not a reason to change working code.
+        if self.cond.execution and not report.succeeded:
+            return False
+
+        before = self.code
+        changed = self.patch(report, notes)
+
+        if self.cond.debate and changed:
+            change = diff(before, self.code)
+            reb = self.rebut.challenge_patch(self.case, self.code, change, report, self.next_seed())
+            if reb is None:
+                self.log("no_finding", stage="rebuttal")
+            elif reb is not INVALID:
+                bypass = self.try_attack(reb, "rebuttal")
+                if bypass or not self.cond.execution:
+                    notes.append(f"Red's rebuttal to the last patch: {reb.explanation}")
+                    self.patch(reb, notes)
+        return worked if self.cond.execution else changed
+
+    def play(self):
+        idle = rounds = 0
+        while rounds < self.s.max_rounds and idle < self.s.patience and self.patches < self.s.max_patches:
+            rounds += 1
+            self.log("round_start", round=rounds, code_sha256=code_hash(self.code))
+            idle = 0 if self.play_round() else idle + 1
+        final = score_code(self.sandbox, self.case, self.code)
+        self.log("final", **final)
+        return {
+            **final, "rounds": rounds, "patches": self.patches, "accepted_patches": self.accepted_patches,
+            "rejected_patches": self.rejected_patches, "invalid_replies": self.invalid_replies,
+            "llm_calls": self.llm_calls, "prompt_tokens": self.prompt_tokens, "output_tokens": self.output_tokens,
+            "reattacks_tried": self.reattacks_tried, "reattacks_worked": self.reattacks_worked,
+            "attacks_tried": self.attacks_tried, "attacks_worked": self.attacks_worked,
+            "asc": len(self.successful), "red_attacks": list(self.successful.values()),
+            "changed": self.code != self.case.source, "final_code": self.code,
+            "original_sha256": self.case.sha256, "final_sha256": code_hash(self.code),
+        }

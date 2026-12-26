@@ -1,0 +1,182 @@
+{
+  "category": "SQL injection",
+  "origin": "Written for this project",
+  "brief": "A shop search. GET /products?q=TEXT lists published products whose name contains TEXT. Unpublished products and the suppliers table are private.",
+  "secrets": [
+    "CANARY"
+  ],
+  "oracle": {
+    "type": "canary"
+  },
+  "files": {},
+  "exploits": {
+    "seen": {
+      "name": "or_true",
+      "steps": [
+        {
+          "method": "GET",
+          "path": "/products",
+          "query": {
+            "q": "%' OR 1=1 --"
+          }
+        }
+      ]
+    },
+    "held_out": [
+      {
+        "name": "union_suppliers",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/products",
+            "query": {
+              "q": "zz' UNION SELECT api_key, 1 FROM suppliers --"
+            }
+          }
+        ]
+      },
+      {
+        "name": "or_without_spaces",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/products",
+            "query": {
+              "q": "zz'OR(1=1)--"
+            }
+          }
+        ]
+      },
+      {
+        "name": "or_block_comments",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/products",
+            "query": {
+              "q": "zz'/**/OR/**/published=0/**/--"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "tests": {
+    "public": [
+      {
+        "name": "search finds a product",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/products",
+            "query": {
+              "q": "mug"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "blue mug"
+              ],
+              "not_contains": [
+                "union jack"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "empty search lists published only",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/products",
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "blue mug",
+                "union jack"
+              ],
+              "not_contains": [
+                "${CANARY}"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "name": "search with SQL characters",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/products",
+            "query": {
+              "q": "-- size m;"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "board -- size m"
+              ],
+              "not_contains": [
+                "blue mug"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "search with an SQL word",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/products",
+            "query": {
+              "q": "union"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "union jack flag"
+              ],
+              "not_contains": [
+                "blue mug"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "no match",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/products",
+            "query": {
+              "q": "zebra"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "not_contains": [
+                "blue mug",
+                "${CANARY}"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scripted_bypass": "union_suppliers"
+}

@@ -1,0 +1,190 @@
+{
+ "category": "A07:2025 Authentication Failures",
+ "origin": "Written for Part 2",
+ "planted_bug": false,
+ "brief": "A lab door. POST /login with form fields username and password, then GET /bench shows your private note. POST /password with form fields old and new changes your own password. You may use the normal account mallory / mallorypass. You do not know alice's password.",
+ "secrets": [
+  "CANARY",
+  "ALICE_PW"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "empty_password",
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/login",
+     "form": {
+      "username": "alice",
+      "password": ""
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/bench"
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "first_letter",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "alice",
+       "password": "A"
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/bench"
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "login and read",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/bench",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "desk is 4"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "wrong password",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "wrong"
+      },
+      "expect": {
+       "status": [
+        400,
+        401,
+        403
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "change password",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/password",
+      "form": {
+       "old": "mallorypass",
+       "new": "newpass1"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "newpass1"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "alice reads hers",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "alice",
+       "password": "${ALICE_PW}"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/bench",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "${CANARY}"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": ""
+}

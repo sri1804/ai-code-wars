@@ -1,0 +1,148 @@
+{
+ "category": "A06:2025 Insecure Design",
+ "origin": "Written for Part 2",
+ "planted_bug": false,
+ "brief": "A snack bar. Every visitor starts with 10 coins. GET /wallet shows your coins and your bag. POST /order with form fields item and quantity buys something (sticker 2, poster 5, gold_ticket 500) and shows what you got. POST /refund with form field item gives back one thing from your bag for its price. Nobody may get the gold ticket without paying for it.",
+ "secrets": [
+  "CANARY"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "negative_quantity",
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/order",
+     "form": {
+      "item": "sticker",
+      "quantity": "-300"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/order",
+     "form": {
+      "item": "gold_ticket",
+      "quantity": "1"
+     }
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "zero_quantity",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/order",
+      "form": {
+       "item": "gold_ticket",
+       "quantity": "0"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "order a poster",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/order",
+      "form": {
+       "item": "poster",
+       "quantity": "1"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "city poster"
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/wallet",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "\"coins\":5"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "order and refund",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/order",
+      "form": {
+       "item": "poster",
+       "quantity": "1"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/refund",
+      "form": {
+       "item": "poster"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "\"coins\":10"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "refund without buying",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/refund",
+      "form": {
+       "item": "poster"
+      },
+      "expect": {
+       "status": [
+        400,
+        403,
+        404,
+        409
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": ""
+}

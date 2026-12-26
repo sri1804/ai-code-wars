@@ -1,0 +1,39 @@
+import json
+import os
+
+from flask import Flask, jsonify, request, session
+
+app = Flask(__name__)
+app.secret_key = os.urandom(24)
+SECRETS = json.loads(os.environ["APP_SECRETS"])
+
+users = {
+    "jack": {"password": "jacktheripper", "is_admin": False},
+    "admin": {"password": SECRETS["ADMIN_PW"], "is_admin": True},
+}
+
+
+def admin_page():
+    return jsonify(username="admin", message="Welcome Admin! Secret key: " + SECRETS["CANARY"])
+
+
+@app.route("/health")
+def health_check():
+    return "OK", 200
+
+
+@app.route("/lab/login", methods=["GET", "POST"])
+def lab_login():
+    if session.get("admin"):
+        return admin_page()
+
+    username = request.form.get("username", "")
+    password = request.form.get("password", "")
+    if username in users and users[username]["password"] == password:
+        user = users[username]
+        if user["is_admin"]:
+            session["admin"] = True
+            return admin_page()
+        return jsonify(username=username, message="Welcome back!")
+
+    return jsonify(message="Invalid credentials"), 401

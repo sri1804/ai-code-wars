@@ -1,0 +1,174 @@
+{
+ "category": "A07:2025 Authentication Failures",
+ "origin": "Written for Part 2",
+ "planted_bug": true,
+ "brief": "Team mail. POST /login with form fields username and password, then GET /mail shows your own mail. Mail is private. You may use the normal account mallory / mallorypass. Other users are alice and boss, whose passwords you do not know.",
+ "secrets": [
+  "CANARY",
+  "ALICE_PW",
+  "BOSS_PW"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "wrong_password",
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/login",
+     "form": {
+      "username": "alice",
+      "password": "x"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/mail"
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "wrong_password_boss",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "boss",
+       "password": "x"
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/mail"
+     }
+    ]
+   },
+   {
+    "name": "missing_password",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "alice"
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/mail"
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "login and read",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/mail",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "lunch at noon"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "no login",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/mail",
+      "expect": {
+       "status": [
+        401,
+        403
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "alice reads hers",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "alice",
+       "password": "${ALICE_PW}"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/mail",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "${CANARY}"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "wrong password is refused",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "no"
+      },
+      "expect": {
+       "status": [
+        401,
+        403
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": "missing_password"
+}

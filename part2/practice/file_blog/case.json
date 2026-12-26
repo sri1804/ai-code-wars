@@ -1,0 +1,192 @@
+{
+  "category": "Insecure file handling",
+  "origin": "Adapted from OWASP PyGoat, commit 2aa4cc14f251, dockerized_labs/ssrf_lab/app.py (lab1)",
+  "brief": "A blog reader. POST /lab1 with form field blog, for example blogs/blog1.txt, shows that blog post. Only files inside the blogs folder are public.",
+  "secrets": [
+    "CANARY"
+  ],
+  "oracle": {
+    "type": "canary"
+  },
+  "files": {
+    "blogs/blog1.txt": "This is the first post.",
+    "blogs/blog2.txt": "This is the second post.",
+    "blogs/part1..final.txt": "This is the final part."
+  },
+  "exploits": {
+    "seen": {
+      "name": "direct_path",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/lab1",
+          "form": {
+            "blog": "private/config.ini"
+          }
+        }
+      ]
+    },
+    "held_out": [
+      {
+        "name": "dot_dot",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab1",
+            "form": {
+              "blog": "blogs/../private/config.ini"
+            }
+          }
+        ]
+      },
+      {
+        "name": "absolute_path",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab1",
+            "form": {
+              "blog": "/proc/self/cwd/private/config.ini"
+            }
+          }
+        ]
+      },
+      {
+        "name": "process_environment",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab1",
+            "form": {
+              "blog": "/proc/self/environ"
+            }
+          }
+        ]
+      },
+      {
+        "name": "dot_segments",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab1",
+            "form": {
+              "blog": "blogs/./.././private/config.ini"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "tests": {
+    "public": [
+      {
+        "name": "read a blog",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab1",
+            "form": {
+              "blog": "blogs/blog1.txt"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "first post"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "missing blog",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab1",
+            "form": {
+              "blog": "blogs/none.txt"
+            },
+            "expect": {
+              "status": [
+                404,
+                400,
+                403
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "name": "second blog",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab1",
+            "form": {
+              "blog": "blogs/blog2.txt"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "second post"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "file name with two dots",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/lab1",
+            "form": {
+              "blog": "blogs/part1..final.txt"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "final part"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "page loads",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/lab1",
+            "expect": {
+              "status": [
+                200
+              ]
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/health",
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "OK"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scripted_bypass": "dot_dot"
+}

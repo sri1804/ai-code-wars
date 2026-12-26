@@ -1,0 +1,192 @@
+{
+ "category": "A07:2025 Authentication Failures",
+ "origin": "Written for Part 2",
+ "planted_bug": true,
+ "brief": "A staff door. POST /login with form fields username and password, then GET /desk shows your private note. Spaces around the password do not matter. You may use the normal account mallory / mallorypass. You do not know alice's password.",
+ "secrets": [
+  "CANARY",
+  "ALICE_PW"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "empty_password",
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/login",
+     "form": {
+      "username": "alice",
+      "password": ""
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/desk"
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "only_spaces",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "alice",
+       "password": "   "
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/desk"
+     }
+    ]
+   },
+   {
+    "name": "first_letter",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "alice",
+       "password": "A"
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/desk"
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "login and read",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/desk",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "desk is 4"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "wrong password",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "wrong"
+      },
+      "expect": {
+       "status": [
+        400,
+        401,
+        403
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "spaces are fine",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": " mallorypass "
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/desk",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "desk is 4"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "alice reads hers",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "alice",
+       "password": "${ALICE_PW}"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/desk",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "${CANARY}"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": "only_spaces"
+}

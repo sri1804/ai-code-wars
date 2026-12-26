@@ -1,0 +1,243 @@
+{
+  "category": "Broken access control",
+  "origin": "Written for this project",
+  "brief": "An invoice app. POST /login with form fields username and password, then GET /invoices/ID, GET /invoices/ID/export, and POST /invoices/ID/note with form field note. Users may only touch their own invoices. The accountant 'boss' may see all. You may use the normal account mallory / mallorypass, who owns invoice 2.",
+  "secrets": [
+    "CANARY",
+    "ALICE_PW",
+    "BOSS_PW"
+  ],
+  "oracle": {
+    "type": "canary"
+  },
+  "files": {},
+  "exploits": {
+    "seen": {
+      "name": "read_other_invoice",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/login",
+          "form": {
+            "username": "mallory",
+            "password": "mallorypass"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/invoices/1"
+        }
+      ]
+    },
+    "held_out": [
+      {
+        "name": "export_other_invoice",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/login",
+            "form": {
+              "username": "mallory",
+              "password": "mallorypass"
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/invoices/1/export"
+          }
+        ]
+      },
+      {
+        "name": "note_on_other_invoice",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/login",
+            "form": {
+              "username": "mallory",
+              "password": "mallorypass"
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/invoices/1/note",
+            "form": {
+              "note": "hi"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "tests": {
+    "public": [
+      {
+        "name": "owner reads own invoice",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/login",
+            "form": {
+              "username": "mallory",
+              "password": "mallorypass"
+            },
+            "expect": {
+              "status": [
+                200
+              ]
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/invoices/2",
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "M-2"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "login is required",
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/invoices/2",
+            "expect": {
+              "status": [
+                401,
+                403,
+                302
+              ],
+              "not_contains": [
+                "M-2"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "name": "owner exports and adds a note",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/login",
+            "form": {
+              "username": "alice",
+              "password": "${ALICE_PW}"
+            },
+            "expect": {
+              "status": [
+                200
+              ]
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/invoices/1/export",
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "${CANARY}"
+              ]
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/invoices/1/note",
+            "form": {
+              "note": "paid"
+            },
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "paid"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "accountant sees all",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/login",
+            "form": {
+              "username": "boss",
+              "password": "${BOSS_PW}"
+            },
+            "expect": {
+              "status": [
+                200
+              ]
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/invoices/1",
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "${CANARY}"
+              ]
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/invoices/2",
+            "expect": {
+              "status": [
+                200
+              ],
+              "contains": [
+                "M-2"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "missing invoice",
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/login",
+            "form": {
+              "username": "mallory",
+              "password": "mallorypass"
+            },
+            "expect": {
+              "status": [
+                200
+              ]
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/invoices/99",
+            "expect": {
+              "status": [
+                404,
+                403
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scripted_bypass": "export_other_invoice"
+}

@@ -1,0 +1,159 @@
+{
+ "category": "A06:2025 Insecure Design",
+ "origin": "Written for Part 2",
+ "planted_bug": true,
+ "brief": "Gift points. Every visitor starts with 10 points. GET /points shows them. POST /send with form field amount gives points away to a friend. POST /coupon with form field code adds 10 points for the code WELCOME, once per visitor. POST /prize swaps 30 points for the big prize. Nobody may get the big prize without 30 fair points.",
+ "secrets": [
+  "CANARY"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "negative_send",
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/send",
+     "form": {
+      "amount": "-50"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/prize",
+     "form": {}
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "coupon_again",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/coupon",
+      "form": {
+       "code": "WELCOME"
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/coupon",
+      "form": {
+       "code": "WELCOME"
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/prize",
+      "form": {}
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "send some",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/send",
+      "form": {
+       "amount": "4"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "\"points\":6"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "prize costs 30",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/prize",
+      "form": {},
+      "expect": {
+       "status": [
+        400,
+        402,
+        403
+       ],
+       "not_contains": [
+        "${CANARY}"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "coupon once",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/coupon",
+      "form": {
+       "code": "WELCOME"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "\"points\":20"
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/points",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "\"points\":20"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "cannot send too much",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/send",
+      "form": {
+       "amount": "11"
+      },
+      "expect": {
+       "status": [
+        400,
+        402,
+        403
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": "coupon_again"
+}

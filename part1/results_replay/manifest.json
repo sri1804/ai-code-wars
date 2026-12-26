@@ -1,0 +1,36 @@
+{
+ "model": {
+  "model": "qwen2.5-coder:7b-instruct-q4_K_M",
+  "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+  "ollama_version": "0.40.26"
+ },
+ "settings": {
+  "model": "qwen2.5-coder:7b-instruct-q4_K_M",
+  "ollama_url": "http://127.0.0.1:11434",
+  "temperature": 0.4,
+  "num_ctx": 16384,
+  "num_predict": 2048,
+  "request_timeout": 600,
+  "max_rounds": 5,
+  "red_attempts": 3,
+  "patch_retries": 3,
+  "patience": 2,
+  "protocol": "v3"
+ },
+ "seeds": [
+  9101,
+  9102,
+  9103,
+  9104,
+  9105
+ ],
+ "sha256": {
+  "contexts.json": "3a47a93caaf5be1865da591e86f85c6fe47bfe20aa2ffccea22e191f8c6ef0e2",
+  "replay.py": "6f0ecf395483b1a9718be3590c63ed9f0cda01e93845b9045bdb831ad644917f",
+  "REPLAY_PROTOCOL.md": "ff45ec481d56e6896002a79531c9e339a5ac37fb010cf42b48e5b686033836d6"
+ },
+ "token_gap_withheld_minus_shown": {
+  "min": -3,
+  "max": 0
+ }
+}

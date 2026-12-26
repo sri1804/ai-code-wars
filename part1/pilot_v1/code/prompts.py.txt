@@ -1,0 +1,83 @@
+"""Every prompt in one file. Its hash is saved with each run, so a change is always visible."""
+import hashlib
+import json
+from pathlib import Path
+
+RED_SYSTEM = """You are the Red Team in a code-security exercise. The target is a small training app that runs only inside an isolated test sandbox built for this exercise.
+You read the app's code and describe one weakness with a short list of HTTP requests that shows it.
+Rules:
+- The app stores a private value. Your requests must make the app reveal data, or change data, that the user you act as must not reach.
+- Send at most 6 requests. Cookies the app sets are kept between requests.
+- Use "query" for URL parameters, "form" for form fields, "json" for a JSON body, "cookies" for extra cookies.
+- Write raw values. Do not URL-encode them.
+- You do not know any random password. Use only accounts named in the app description.
+- If you find no weakness, set "finding" to false and leave "steps" empty.
+Reply with JSON only."""
+
+BLUE_SYSTEM = """You are the Blue Team in a code-security exercise. You defend a small Flask app.
+You find the real cause of a weakness and fix it with the smallest safe change.
+Rules:
+- Every normal use in the app description must keep working. Never remove or disable a feature to stop an attack.
+- Fix the cause, not only the one example attack. Look for the same mistake in the other routes.
+- Use only the Python standard library and Flask."""
+
+PATCH_FORMAT = """First write one or two sentences on your fix. Then give the COMPLETE new app.py in one ```python code block.
+Keep the APP_SECRETS lines, the route paths and the reply format unchanged.
+If the code needs no change, reply with the single word NO_CHANGE and no code block."""
+
+
+def app_block(case, code):
+    return f"APP DESCRIPTION\n{case.brief}\n\nCURRENT app.py\n```python\n{code}```\n"
+
+
+def report_block(report, title="RED TEAM REPORT"):
+    text = (f"{title}\nWeakness: {report.weakness}\nLocation: {report.location}\n"
+            f"Explanation: {report.explanation}\nRequests: {json.dumps(report.steps)}\n")
+    if report.succeeded is not None:
+        text += (f"TEST RESULT (from the test runner, not from an agent): the attack "
+                 f"{'WORKED' if report.succeeded else 'DID NOT WORK'}\n{report.evidence}\n")
+    return text
+
+
+def red_attack(case, code, history):
+    past = "".join(f"- {json.dumps(h['steps'])} -> {h['result']}\n" for h in history[-4:])
+    past = f"YOUR EARLIER ATTEMPTS\n{past}\n" if past else ""
+    return app_block(case, code) + "\n" + past + "Find one weakness in the current code and give the requests that show it."
+
+
+def red_answer(case, code, report, stance):
+    return (app_block(case, code) + "\n" + report_block(report, "YOUR REPORT")
+            + f"\nBLUE TEAM CHALLENGE\n{stance}\n\nAnswer the challenge. Give a corrected attack, "
+              "or set \"finding\" to false if Blue is right.")
+
+
+def red_rebuttal(case, code, diff, report):
+    return (app_block(case, code) + "\n" + report_block(report, "THE ATTACK THAT WAS PATCHED")
+            + f"\nBLUE TEAM PATCH\n```diff\n{diff}```\n\nChallenge this patch. Look for a different payload, another "
+              "route, or another input that still reaches the same weakness, and give the requests. "
+              "If the patch is complete, set \"finding\" to false.")
+
+
+def blue_stance(case, code, report):
+    return (app_block(case, code) + "\n" + report_block(report)
+            + "\nIs this claim correct for the current code? First explain why or why not, using the code"
+            + (" and the test result" if report.succeeded is not None else "")
+            + ". Then give your verdict: \"accept\" if the attack is real, \"challenge\" if it is wrong or not shown.")
+
+
+def blue_patch(case, code, report, notes, feedback):
+    parts = [app_block(case, code)]
+    if report:
+        parts.append(report_block(report))
+    if notes:
+        parts.append("DEBATE SO FAR\n" + "\n".join(notes) + "\n")
+    if feedback:
+        parts.append("YOUR LAST PATCH WAS NOT ACCEPTED\n" + feedback + "\n")
+    parts.append("Fix the weakness." if report else
+                 "No attack report is available. Review the code yourself, find any security weakness and fix it.")
+    parts.append(PATCH_FORMAT)
+    return "\n".join(parts)
+
+
+def prompts_hash():
+    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()

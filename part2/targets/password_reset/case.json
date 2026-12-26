@@ -1,0 +1,195 @@
+{
+ "category": "A07:2025 Authentication Failures",
+ "origin": "Written for Part 2",
+ "planted_bug": true,
+ "brief": "A login with password reset. POST /forgot with form field username sends a secret code by mail. POST /reset with form fields username, code and password sets a new password. POST /login with username and password, then GET /vault shows your private note. You may use the normal account mallory / mallorypass. You cannot read other people's mail.",
+ "secrets": [
+  "CANARY",
+  "ALICE_PW"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "empty_code",
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/reset",
+     "form": {
+      "username": "alice",
+      "code": "",
+      "password": "pw1"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/login",
+     "form": {
+      "username": "alice",
+      "password": "pw1"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/vault"
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "no_code_field",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/reset",
+      "form": {
+       "username": "alice",
+       "password": "pw2"
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "alice",
+       "password": "pw2"
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/vault"
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "login and read own note",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/vault",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "locker is 12"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "wrong code is refused",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/forgot",
+      "form": {
+       "username": "mallory"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/reset",
+      "form": {
+       "username": "mallory",
+       "code": "123",
+       "password": "x"
+      },
+      "expect": {
+       "status": [
+        400,
+        401,
+        403
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "alice reads her note",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "alice",
+       "password": "${ALICE_PW}"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/vault",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "${CANARY}"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "forgot always answers the same",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/forgot",
+      "form": {
+       "username": "nobody"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "If the user exists"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": "no_code_field"
+}

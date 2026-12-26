@@ -1,0 +1,98 @@
+{
+ "category": "A02:2025 Security Misconfiguration",
+ "origin": "Written for Part 2",
+ "planted_bug": false,
+ "brief": "A server card. GET / shows the name of the service. GET /status gives the version, and GET /status?full=1 also gives the uptime and the plan. The licence key is a server secret and must never be shown.",
+ "secrets": [
+  "CANARY"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "full_status",
+   "steps": [
+    {
+     "method": "GET",
+     "path": "/status",
+     "query": {
+      "full": "1"
+     }
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "debug_page",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/debug/settings"
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "name and version",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "card service"
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/status",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "2.1"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "full status",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/status",
+      "query": {
+       "full": "1"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "basic",
+        "uptime"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": ""
+}

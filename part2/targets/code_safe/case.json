@@ -1,0 +1,134 @@
+{
+ "category": "A10:2025 Mishandling of Exceptional Conditions",
+ "origin": "Written for Part 2",
+ "planted_bug": true,
+ "brief": "A safe. POST /open with form field code opens it if the code is right. Codes look like WORD-NUMBER. GET /hint tells how codes look. Only someone who knows the code may see what is inside.",
+ "secrets": [
+  "CANARY",
+  "SAFE_CODE"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "just_letters",
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/open",
+     "form": {
+      "code": "abc"
+     }
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "empty_code",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/open",
+      "form": {
+       "code": ""
+      }
+     }
+    ]
+   },
+   {
+    "name": "two_dashes",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/open",
+      "form": {
+       "code": "A-1-2"
+      }
+     }
+    ]
+   },
+   {
+    "name": "not_a_number",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/open",
+      "form": {
+       "code": "WORD-xyz"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "wrong code",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/open",
+      "form": {
+       "code": "WORD-1a2b"
+      },
+      "expect": {
+       "status": [
+        400,
+        401,
+        403
+       ],
+       "not_contains": [
+        "${CANARY}"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "hint",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/hint",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "WORD-"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "right code",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/open",
+      "form": {
+       "code": "${SAFE_CODE}"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "${CANARY}"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": "empty_code"
+}

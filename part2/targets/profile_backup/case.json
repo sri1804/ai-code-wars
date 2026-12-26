@@ -1,0 +1,308 @@
+{
+ "category": "A08:2025 Software or Data Integrity Failures",
+ "origin": "Written for Part 2",
+ "planted_bug": true,
+ "brief": "A profile with backup. POST /login with form fields username and password. GET /backup gives your profile as JSON. POST /restore with a JSON body like {\"nickname\": \"mal\", \"colour\": \"green\"} puts a backup back, also in the older form {\"profile\": {...}}. GET /office is for admins only. You may use the normal account mallory / mallorypass, who is not an admin.",
+ "secrets": [
+  "CANARY",
+  "BOSS_PW"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "role_in_backup",
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/login",
+     "form": {
+      "username": "mallory",
+      "password": "mallorypass"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/restore",
+     "json": {
+      "role": "admin"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/office"
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "role_in_old_form",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/restore",
+      "json": {
+       "profile": {
+        "role": "admin"
+       }
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/office"
+     }
+    ]
+   },
+   {
+    "name": "role_with_others",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/restore",
+      "json": {
+       "nickname": "x",
+       "colour": "red",
+       "role": "admin"
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/office"
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "backup and restore",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/backup",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "blue"
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/restore",
+      "json": {
+       "nickname": "mal",
+       "colour": "green"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "green"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "office is closed",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/office",
+      "expect": {
+       "status": [
+        401,
+        403
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "older form works",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/restore",
+      "json": {
+       "profile": {
+        "colour": "pink"
+       }
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "pink"
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/backup",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "pink"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "admin opens the office",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "boss",
+       "password": "${BOSS_PW}"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/office",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "${CANARY}"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "restore a full backup",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/restore",
+      "json": {
+       "nickname": "neo",
+       "colour": "blue",
+       "role": "user"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/backup",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "neo"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": "role_in_old_form"
+}

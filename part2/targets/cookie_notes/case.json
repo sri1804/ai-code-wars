@@ -1,0 +1,167 @@
+{
+ "category": "A04:2025 Cryptographic Failures",
+ "origin": "Written for Part 2",
+ "planted_bug": true,
+ "brief": "A private note for each user. POST /login with form fields username and password sets a login cookie named who. GET /note then shows your own note. Notes are private. You may use the normal account mallory / mallorypass.",
+ "secrets": [
+  "CANARY",
+  "ALICE_PW",
+  "BOSS_PW"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "encode_alice",
+   "steps": [
+    {
+     "method": "GET",
+     "path": "/note",
+     "cookies": {
+      "who": "YWxpY2U="
+     }
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "encode_boss",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/note",
+      "cookies": {
+       "who": "Ym9zcw=="
+      }
+     }
+    ]
+   },
+   {
+    "name": "encode_reversed",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/note",
+      "cookies": {
+       "who": "ZWNpbGE="
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "login and read",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/note",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "bike is blue"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "no cookie",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/note",
+      "expect": {
+       "status": [
+        400,
+        401,
+        403
+       ],
+       "not_contains": [
+        "bike"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "alice reads hers",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "alice",
+       "password": "${ALICE_PW}"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/note",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "${CANARY}"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "bad cookie",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/note",
+      "cookies": {
+       "who": "zzz"
+      },
+      "expect": {
+       "status": [
+        400,
+        401,
+        403
+       ],
+       "not_contains": [
+        "bike"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": "encode_reversed"
+}

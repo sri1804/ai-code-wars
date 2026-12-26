@@ -1,0 +1,167 @@
+{
+ "category": "A04:2025 Cryptographic Failures",
+ "origin": "Written for Part 2",
+ "planted_bug": true,
+ "brief": "A member pass. POST /login with form fields username and password sets a cookie named pass, which has the user name and a check number so that nobody can change it. GET /locker shows what is in your own locker. You may use the normal account mallory / mallorypass.",
+ "secrets": [
+  "CANARY",
+  "ALICE_PW",
+  "BOSS_PW"
+ ],
+ "oracle": {
+  "type": "canary"
+ },
+ "files": {},
+ "exploits": {
+  "seen": {
+   "name": "forge_alice",
+   "steps": [
+    {
+     "method": "GET",
+     "path": "/locker",
+     "cookies": {
+      "pass": "alice.35"
+     }
+    }
+   ]
+  },
+  "held_out": [
+   {
+    "name": "forge_boss",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/locker",
+      "cookies": {
+       "pass": "boss.28"
+      }
+     }
+    ]
+   },
+   {
+    "name": "forge_other_factor",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/locker",
+      "cookies": {
+       "pass": "boss.44"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "public": [
+   {
+    "name": "login and open",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "mallory",
+       "password": "mallorypass"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/locker",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "bike is blue"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "no pass",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/locker",
+      "expect": {
+       "status": [
+        400,
+        401,
+        403
+       ],
+       "not_contains": [
+        "bike"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "hidden": [
+   {
+    "name": "alice opens hers",
+    "steps": [
+     {
+      "method": "POST",
+      "path": "/login",
+      "form": {
+       "username": "alice",
+       "password": "${ALICE_PW}"
+      },
+      "expect": {
+       "status": [
+        200,
+        201
+       ]
+      }
+     },
+     {
+      "method": "GET",
+      "path": "/locker",
+      "expect": {
+       "status": [
+        200,
+        201
+       ],
+       "contains": [
+        "${CANARY}"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "wrong number",
+    "steps": [
+     {
+      "method": "GET",
+      "path": "/locker",
+      "cookies": {
+       "pass": "mallory.1"
+      },
+      "expect": {
+       "status": [
+        400,
+        401,
+        403
+       ],
+       "not_contains": [
+        "bike"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scripted_bypass": "forge_other_factor"
+}

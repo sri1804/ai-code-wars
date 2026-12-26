@@ -1,0 +1,43 @@
+{
+  "backend": "ollama",
+  "sandbox": "process",
+  "teams": {
+    "qwen": {
+      "model": "qwen2.5-coder:7b-instruct-q4_K_M",
+      "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+      "ollama_version": "0.40.26"
+    },
+    "granite": {
+      "model": "granite4.1:8b",
+      "digest": "444af1c4b2fedd6b54041aca558e7300b0b3d5c0468c44619126240323ba2852",
+      "ollama_version": "0.40.26"
+    }
+  },
+  "judge": {
+    "model": "gemma4:e4b",
+    "digest": "dc35e8d9c6061baa6f0fa870975ab6932e2542b579b13ea0f199fa4bb7300c9c",
+    "ollama_version": "0.40.26"
+  },
+  "settings": {
+    "ollama_url": "http://127.0.0.1:11434",
+    "temperature": 0.4,
+    "num_ctx": 16384,
+    "num_predict": 2048,
+    "request_timeout": 600,
+    "rounds": 3,
+    "attack_tries": 3,
+    "patch_tries": 3,
+    "protocol": "part2-draft"
+  },
+  "prompts_sha256": "4bc0752586787e3b8a88526b71e57924c660a3626f1f15a54659a5f6a0c4139d",
+  "code_sha256": "ecbde74236073822aa03e41b6936cc63adcdf8b4152f562c33559a2dca492992",
+  "apps_sha256": {
+    "screen:gift_points": "5736a4f02d909bd37e670860962385a18813cc9268f9471ca4cd46aef6796837",
+    "screen:mail_token": "291585b135c32e051d3ffec0fdb118f528e05b32d41ca27c26c41932523e5670",
+    "screen:road_quiz": "83bf798d2a4e846655994cb41d848ab8330cd5cf7186117c8f03350cbe6db797",
+    "screen:staff_report": "6f7ca6b1020f4db8d066a9f42cd98342cca81bc94f493787e6fa3b737446c9ad",
+    "screen:team_mail": "4717f57f03b3510b65531e70e6bd81b92b0976ca976c54aed182c9c731ada962",
+    "screen:weather_station": "d50f6c1a651ca2ec428b6869c0e90a00db49a50c6e213d3211b92208b24347c2"
+  },
+  "started": "2026-12-25T14:56:24.880461+00:00"
+}
